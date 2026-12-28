@@ -1,0 +1,38 @@
+name: Report a problem
+description: Something in the game does not work or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead? A picture helps.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: For example a foldable phone, unfolded, Chrome
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where in the game?
+      options:
+        - Menu or settings
+        - Running
+        - A station
+        - Transition zone or arches
+        - Training
+        - Simulate
+        - Result, ranking or rewards
+        - Somewhere else
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: City, format and race length, if it was in a race
+      placeholder: For example Birmingham, solo men, full race

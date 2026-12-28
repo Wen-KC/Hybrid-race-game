@@ -26,7 +26,10 @@ It plays on laptops, phones, tablets and foldable phones, with fingers or a keyb
 | `site/` | The website: front page, terms of use, privacy policy |
 | `site/play/` | The game |
 | `src/worker.js` | The live server that puts players into doubles and relay teams |
-| `docs/` | [How to play](docs/HOW-TO-PLAY.md) and the [code guide](docs/CODE.md) |
+| `docs/` | [How to play](docs/HOW-TO-PLAY.md), the [game design](docs/GAME-DESIGN.md) and the [code guide](docs/CODE.md) |
+| `tests/` | The checks: `npm test`, and `npm run test:browser` for the real page |
+| [AGENTS.md](AGENTS.md) | The guide for maintaining the game, for people and for any AI model |
+| [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md), [SECURITY.md](SECURITY.md) | How to help, what changed, and how to report a weakness |
 | `wrangler.jsonc` | The Cloudflare settings |
 
 ## Run it on a computer

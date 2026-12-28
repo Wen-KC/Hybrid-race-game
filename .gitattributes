@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.jpg binary
+*.woff2 binary
+site/play/three.min.js linguist-vendored -diff
+site/play/bodies.js linguist-generated -diff

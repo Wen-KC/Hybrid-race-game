@@ -1,0 +1,6 @@
+// halls that were made ready ahead look right, also when coming back to one
+module.exports=async({p,pic})=>{const ev=(f,a)=>p.evaluate(f,a),run=n=>ev(n=>{const r=Game.w.r,o=r.render;World.draw=REAL;r.render=()=>{};for(let i=0;i<n;i++)Game.frame(1/60);r.render=o;World.draw=()=>{}},n);await run(5);
+ const go=async(id,n)=>{await ev(id=>{const c=Venues.city(id);const l=document.getElementById('land');l.value=c.country;l.dispatchEvent(new Event('change',{bubbles:true}));const t=document.getElementById('town');t.value=id;t.dispatchEvent(new Event('change',{bubbles:true}))},id);await p.waitForTimeout(200);await run(75);await ev(()=>document.getElementById('startSim').click());await run(260);await ev(()=>{Game.haste=1});await pic(n);console.log(n,await ev(()=>[Game.mode,Game.s.venue,Game.w.rooms.length,Game.w.rooms.filter(r=>r.G.visible).length].join(' ')));await ev(()=>{document.getElementById('hold').click();document.getElementById('quit').click()});await run(2)};
+ const ids=await ev(()=>{const by={};for(const c of Venues.CITIES){const k=Venues.get(c.id).c.kind||'expo';(by[k]||=[]).push(c.id)}return [by.expo[1],(by.stadium||by.expo)[0],(by.open||by.expo)[0],(by.glass||by.expo)[0]]});console.log(ids.join());
+ for(const [i,id] of ids.entries())await go(id,'h'+i);await go(ids[0],'h4');await go(ids[2],'h5');
+};

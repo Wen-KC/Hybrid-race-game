@@ -1,6 +1,6 @@
 {
   "name": "hybrid-race-game",
   "private": true,
-  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node tests/run.js", "test:browser": "node tests/run.js browser" },
   "devDependencies": { "wrangler": "^4.177.0" }
 }

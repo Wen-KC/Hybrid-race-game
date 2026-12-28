@@ -1,0 +1,11 @@
+name: Suggest an idea
+description: Something the game could do better or could add
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Say what you want to do in the game and why it matters to you.
+    validations:
+      required: true

@@ -1,0 +1,5 @@
+const {GAME}=require('./lib.js');
+// how fast a computer athlete and a thumb player get round the cones, against par
+const G=GAME;require(G+'/sim.js');const Bot=require(G+'/ai.js'),S=Sim,T=require(G+'/train.js');const {hands}=require('./hands.js');
+for(const mode of ['bot','hands']){const out=[];for(const venue of ['birmingham','hong-kong','atlanta','bangkok']){for(let w=1;w<=12;w+=3)for(let i=0;i<4;i++){let x;try{x=T.session(w,i)}catch(e){continue}if(!x||!x.blocks)continue;const bl=x.blocks.filter(b=>b.t==='cones');if(!bl.length)continue;const s=S.create({seed:3+w,venue,division:'men',drill:{name:'c',blocks:[bl[0]]}}),b=new Bot({seed:9,err:.06}),m={};let k=0,tt=0;while(!s.done&&k++<30000){if(s.dr.par)tt=s.dr.t/s.dr.par;const inp=b.input(s,0,1/60);S.step(s,[mode==='bot'?Bot.thumbs(s,s.team[0],inp):hands(s,s.team[0],inp,m)],1/60);s.ev.length=0}out.push([tt,s.done])}}
+console.log(mode,out.length,'mean',(out.reduce((a,x)=>a+x[0],0)/out.length).toFixed(3),'min',Math.min(...out.map(x=>x[0])).toFixed(2),'max',Math.max(...out.map(x=>x[0])).toFixed(2),out.every(x=>x[1]))}
