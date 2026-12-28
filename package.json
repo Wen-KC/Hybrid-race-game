@@ -1,0 +1,6 @@
+{
+  "name": "hybrid-race-game",
+  "private": true,
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.177.0" }
+}

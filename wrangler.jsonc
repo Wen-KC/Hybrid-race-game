@@ -1,0 +1,11 @@
+{
+  // The website and its live server, deployed together as one Cloudflare Worker.
+  "name": "hybrid-race-game",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site" },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  // No request logs are kept: the privacy policy promises this.
+  "observability": { "enabled": false }
+}
