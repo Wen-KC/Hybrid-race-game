@@ -15,7 +15,7 @@ Four principles:
 
 ## The race
 
-Eight times 1 km, with one station after each: ski machine, sled push, sled pull, burpee broad jumps, row, farmers carry, sandbag lunges, wall balls. Halls are smaller than real ones and race time is sped up: a full race takes about 15 minutes to play, a fast one about 9.
+Eight times 1 km, with one station after each: ski machine, sled push, sled pull, burpee broad jumps, row, farmers carry, sandbag lunges, wall balls. Halls are smaller than real ones and race time is sped up: a full race takes about 17 minutes to play, a fast one about 11. Runs are mostly one lap, so that the athlete can move at a real running speed.
 
 ### Loads
 

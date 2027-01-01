@@ -51,7 +51,7 @@
     C.from = i => i === 0 ? C.s0 : C.sOut; C.gate = i => i === 7 ? C.sWall : C.sIn;
     C.first = []; C.need = []; C.len = [];                  // metres to the first sight of the arch, which sighting to take, and the whole run
     for (let i = 0; i < 8; i++) {
-      let f = ahead(C.from(i), C.gate(i)); if (f < 4) f += L; const said = want.length > 3 ? want[i] : want[i === 0 ? 0 : i === 7 ? 2 : 1], n = quick ? (f > .6 * L ? 1 : 2) : said || Math.max(1, Math.round(2.25 - f / L) + 1);
+      let f = ahead(C.from(i), C.gate(i)); if (f < 4) f += L; const said = want.length > 3 ? want[i] : want[i === 0 ? 0 : i === 7 ? 2 : 1], n = f > .6 * L ? 1 : quick || !said ? 2 : Math.max(1, said - 1);      // about one lap a run: the floor is short so that the athlete can move at a real running speed
       C.first.push(f); C.need.push(n); C.len.push(f + (n - 1) * L);
     }
     C.len.push(1); C.laps = C.len.slice(0, 8).map(l => l / L);

@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), { GAME } = require('./lib.js')
 const read = f => fs.readFileSync(path.join(GAME, f), 'utf8'), html = read('index.html'), files = [...html.matchAll(/<script src="([\w.]+)"/g)].map(m => m[1]);
 const PRODUCTS = /claude|anthropic|openai|chatgpt|gemini|copilot|mistral|deepseek|llama/i, BRANDS = new RegExp(['hy' + 'rox', 'rox' + 'zone', 'ski' + 'erg', 'elite ' + '15', 'concept ?' + '2', 'pu' + 'ma'].join('|'), 'i'), CALLS = /\bfetch\(|XMLHttpRequest|new WebSocket|sendBeacon|importScripts/;
 for (const f of files) if (!fs.existsSync(path.join(GAME, f))) no(`index.html loads ${f}, which is not there`);
-for (const f of files.filter(f => f !== 'three.min.js' && f !== 'bodies.js' && !/^host\.\w+\.js$/.test(f))) read(f).split('\n').forEach((l, i) => {
+for (const f of files.filter(f => f !== 'three.min.js' && f !== 'bodies.js' && f !== 'gear.js' && !/^host\.\w+\.js$/.test(f))) read(f).split('\n').forEach((l, i) => {
   if (PRODUCTS.test(l)) no(`${f}:${i + 1} names ${l.match(PRODUCTS)[0]}; that belongs in a host.<name>.js file`);
   if (BRANDS.test(l)) no(`${f}:${i + 1} says "${l.match(BRANDS)[0]}"`); if (CALLS.test(l)) no(`${f}:${i + 1} calls the network; go through host.js`); });
 if (PRODUCTS.test(html)) no('index.html names ' + html.match(PRODUCTS)[0]); if (BRANDS.test(html)) no('index.html says ' + html.match(BRANDS)[0]);

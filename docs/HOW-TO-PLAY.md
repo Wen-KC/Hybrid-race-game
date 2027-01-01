@@ -7,7 +7,7 @@
 3. Run to the ring on the floor of each station. A card tells you how the station works the first time.
 4. Keep your effort near 85 to 90% on the runs. If the burn bar fills up you redline, and you have to back off before you can push again.
 
-A full race takes about 15 minutes, a fast one about 9.
+A full race takes about 17 minutes, a fast one about 11.
 
 ## Controls
 

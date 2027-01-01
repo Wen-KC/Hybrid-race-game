@@ -43,7 +43,7 @@
         const p = new Float32Array(nv * 3), n = new Float32Array(nv * 3), c = new Float32Array(nv * 3), u = new Float32Array(nv * 2), ix = new Uint32Array(ni), v = V(), nm = new T.Matrix3(); let o = 0, q = 0;
         for (const [g, m, col] of this.b[k]) {
           const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv; nm.getNormalMatrix(m);
-          for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m).toArray(p, (o + i) * 3); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize().toArray(n, (o + i) * 3); col.toArray(c, (o + i) * 3); if (U) { u[(o + i) * 2] = U.getX(i); u[(o + i) * 2 + 1] = U.getY(i); } }
+          for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m).toArray(p, (o + i) * 3); v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize().toArray(n, (o + i) * 3); { const B = g.attributes.color, q = (o + i) * 3; c[q] = col.r; c[q + 1] = col.g; c[q + 2] = col.b; if (B) { c[q] *= B.getX(i); c[q + 1] *= B.getY(i); c[q + 2] *= B.getZ(i); } } if (U) { u[(o + i) * 2] = U.getX(i); u[(o + i) * 2 + 1] = U.getY(i); } }
           if (g.index) for (let i = 0; i < g.index.count; i++) ix[q++] = g.index.getX(i) + o; else for (let i = 0; i < P.count; i++) ix[q++] = i + o; o += P.count; if ((work += P.count) > 1200) { work = 0; yield; }
         }
         const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setAttribute('uv', new T.BufferAttribute(u, 2)); g.setIndex(new T.BufferAttribute(ix, 1));
@@ -54,13 +54,26 @@
   const surf = {}, SURF = { steel: { metalness: .85, roughness: .34 }, dark: { metalness: .55, roughness: .5 }, paint: { metalness: .1, roughness: .32 }, plastic: { roughness: .48 }, matte: { roughness: .85 }, rubber: { roughness: .72 }, cloth: { roughness: .95 } };
   const surface = k => { if (!surf[k]) { surf[k] = new T.MeshStandardMaterial(Object.assign({ vertexColors: true, metalness: 0 }, SURF[k])); surf[k].userData.keep = 1; } return surf[k]; };
 
+  // ---------- shapes made in Blender (gear.js), unpacked the first time they are used ----------
+  const shapes = {};
+  function shape(name) {
+    if (shapes[name]) return shapes[name]; const out = shapes[name] = {}, raw = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer;
+    for (const mat in GEAR[name]) {
+      const d = GEAR[name][mat], P = new Uint16Array(raw(d.pos)), N = new Int8Array(raw(d.nor)), C = new Uint8Array(raw(d.col)), p = new Float32Array(P.length), n = new Float32Array(P.length), c = new Float32Array(P.length), g = new T.BufferGeometry();
+      for (let i = 0; i < P.length; i++) { p[i] = d.lo[i % 3] + P[i] * d.sc; n[i] = N[i] / 127; c[i] = (C[i] / 255) ** 2; }
+      g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(n, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setIndex(new T.BufferAttribute(new Uint16Array(raw(d.ix)), 1)); out[mat] = g;
+    }
+    return out;
+  }
+  const gear = (k, name, x, y, z, tint, turn) => { const o = shape(name); for (const m in o) k.put(m, o[m], m === 'rubber' && tint !== undefined ? tint : 0xffffff, x, y, z, 0, turn || 0, 0); };      // a tint colours the rubber only
+
   // ---------- equipment. Each builder returns the pieces of one machine at the origin, athlete side toward +z. ----------
   const make = {
-    ski(k, x, z) { k.box('rubber', .62, .05, 1.35, 0x1d1f24, x, .035, z + .72).box('dark', .5, .07, .62, C0.ink, x, .06, z - .02).box('steel', .11, 2.15, .09, 0x8f959d, x, 1.12, z).box('plastic', .46, .3, .24, 0x17191d, x, 2.22, z - .01).cyl('plastic', .23, .17, 0x202329, x, 2.02, z - .05, PI / 2, 0, 0, 28).cyl('steel', .235, .02, 0x9aa0a8, x, 2.02, z + .045, PI / 2, 0, 0, 28).box('plastic', .22, .17, .04, 0x0f1114, x, 1.56, z + .1, -.25).cyl('paint', .016, .3, C0.red, x, 2.3, z + .1, 0, 0, PI / 2); },
-    row(k, x, z) { k.box('steel', .1, .06, 2.05, 0xb5bac1, x, .43, z + .95, .03).box('dark', .5, .05, .07, C0.ink, x, .04, z + 1.92).box('dark', .06, .42, .06, C0.ink, x, .23, z + 1.9).box('dark', .56, .05, .07, C0.ink, x, .04, z - .28).box('dark', .07, .4, .4, C0.ink, x, .24, z - .08).cyl('plastic', .31, .13, 0x202329, x, .52, z - .12, 0, 0, PI / 2, 32).cyl('steel', .315, .03, 0x969ca4, x, .52, z - .12, 0, 0, PI / 2, 32).box('plastic', .1, .28, .13, 0x33373f, x - .16, .36, z + .52, -.75).box('plastic', .1, .28, .13, 0x33373f, x + .16, .36, z + .52, -.75).tube('dark', [x, .6, z], [x, 1.02, z + .16], .018, C0.ink).box('plastic', .22, .17, .04, 0x0f1114, x, 1.08, z + .18, -.3); },
-    sled(k, x, z, plates) { for (const q of [-.33, .33]) { k.box('steel', .07, .07, 1.15, 0x7d838b, x + q, .055, z); for (const w of [-.42, .42]) k.cyl('steel', .024, .98, 0xc3c7cc, x + q, .62, z + w, 0, 0, 0, 10); } k.box('paint', .74, .05, .86, 0x23262c, x, .12, z).box('paint', .74, .06, .09, 0x23262c, x, .16, z - .42).box('paint', .74, .06, .09, 0x23262c, x, .16, z + .42); for (let i = 0; i < (plates || 5); i++) k.cyl('rubber', .222, .052, i % 2 ? 0x15161a : C0.blue, x, .175 + i * .056, z, 0, 0, 0, 30).cyl('steel', .035, .054, 0xc3c7cc, x, .176 + i * .056, z, 0, 0, 0, 12); },
-    bell(k, x, y, z, c) { k.put('rubber', new T.SphereGeometry(.1, 18, 14), 0x17181c, x, y, z).cyl('paint', .103, .03, c || C0.red, x, y, z, 0, 0, 0, 20).put('steel', new T.TorusGeometry(.055, .015, 8, 18, PI), 0x85898f, x, y + .095, z, 0, PI / 2, 0); },
-    bag(k, x, y, z, l) { k.put('cloth', new T.CapsuleGeometry(.115, l || .62, 6, 14), 0x30343c, x, y, z, 0, 0, PI / 2); for (const q of [-.2, .2]) k.put('cloth', new T.TorusGeometry(.117, .012, 6, 18), C0.red, x + q, y, z, 0, PI / 2, 0); }
+    ski(k, x, z, own) { gear(k, 'ski', x, 0, z); if (!own) k.box('plastic', .22, .17, .04, 0x0f1114, x, 1.56, z + .1, -.25); },
+    row(k, x, z, own) { gear(k, 'row', x, 0, z); if (!own) k.box('plastic', .22, .17, .04, 0x0f1114, x, 1.08, z + .18, -.3); },
+    sled(k, x, z, plates) { gear(k, 'sled', x, 0, z); for (let i = 0; i < (plates || 5); i++) gear(k, 'plate', x, .173 + i * .0535, z, i % 2 ? 0x15161a : C0.blue, i * 1.3); },
+    bell(k, x, y, z) { gear(k, 'bell', x, y, z); },
+    bag(k, x, y, z, worn) { gear(k, worn ? 'worn' : 'bag', x, y, z); }
   };
 
   // ---------- light ----------
@@ -159,10 +172,10 @@
       if (s.id === 'burpee') { const L = [], n = 12, k = LANE.len / n; for (let x = -2.5; x < 3; x++) L.push([x, LANE.top - LANE.len / 2, .05, LANE.len]); for (const e of [-1, 1]) L.push([e * (hw - .05), LANE.top - LANE.len / 2, .06, LANE.len]); for (let q = 1; q < n; q++) L.push([0, LANE.top - q * k, hw * 2 - .1, .05]); for (const z of [LANE.top + .05, LANE.top - LANE.len - .05]) L.push([0, z, hw * 2 - .04, .12]); g.add(weave(L, U.tuft)); }
       else if (lane) { const m = LANE.top - LANE.len / 2; for (const e of [-3.5 + .1, -2.5, -1.6, 0, 1.6, 2.5, 3.4]) line(.05, LANE.len, e, m, Math.abs(e) > 2 ? 0x9fa3a8 : 0xf4f1ea); line(hw * 2 - .2, .1, 0, LANE.top + .05); line(hw * 2 - .2, .1, 0, LANE.top - LANE.len - .05); }
       for (const c of cols) {
-        if (s.id === 'ski') { make.ski(kit, c, 1.5); under(c, 1.9, 1.1, 2); }
-        if (s.id === 'row') { make.row(kit, c, 1.2); under(c, 2, 1, 2.8); }
+        if (s.id === 'ski') { make.ski(kit, c, 1.5, !c); under(c, 1.9, 1.1, 2); }
+        if (s.id === 'row') { make.row(kit, c, 1.2, !c); under(c, 2, 1, 2.8); }
         if (s.id === 'carry' && c) for (const e of [-.3, .3]) make.bell(kit, c + e, .11, 9.4);
-        if (s.id === 'lunge' && c) make.bag(kit, c, .13, 9.5, .5);
+        if (s.id === 'lunge' && c) make.bag(kit, c, .1, 9.5);
       }
       if (s.id === 'ski' || s.id === 'row') {              // the screen on your own machine: big enough to read through your own eyes
         const m = screens[s.id] = { c: canvas(448, 336, () => {}), key: '' }, ski = s.id === 'ski', y = ski ? 1.62 : 1.27, z = ski ? 1.68 : 1.4, tilt = ski ? -.16 : -.12; m.t = tex(m.c); const e = lit(m.t, .52, .39); e.position.set(0, y, z); e.rotation.x = tilt; g.add(e); kit.box('plastic', .57, .44, .04, 0x101216, 0, y - Math.sin(-tilt) * .004, z - .026, tilt); if (ski) kit.box('dark', .07, .07, .14, C0.ink, 0, y, z - .1); else kit.tube('dark', [0, 1.0, 1.36], [0, y, z - .04], .02, C0.ink);
@@ -288,8 +301,10 @@
     // props that move with athletes
     const prop = (f, to) => { const k = new Kit(); f(k); const g = k.mesh(true); g.visible = false; (to || sc).add(g); return g; };
     [['push', 1], ['pull', 2]].forEach(([id, i]) => { w.sleds[id] = prop(k => make.sled(k, 0, 0, 6), w.bay[i]); w.rsleds[id] = S.RIV(i).map(c => { const g = prop(k => make.sled(k, 0, 0, 4), w.bay[i]); g.visible = true; g.position.set(c, 0, i === 1 ? SLED.near : ROPE.near); return g; }); w.sleds[id].visible = true; w.sleds[id].position.set(0, 0, i === 1 ? SLED.near : ROPE.near); });
-    w.bells = [0, 1].map(() => prop(k => make.bell(k, 0, 0, 0, C0.blue))); w.sand = prop(k => make.bag(k, 0, 0, 0)); w.bells.forEach(b => { b.visible = true; }); w.sand.visible = true;
-    const ballT = tex(canvas(256, 128, (g, W, h) => { g.fillStyle = '#26282e'; g.fillRect(0, 0, W, h); g.strokeStyle = '#0d0e11'; g.lineWidth = 3; for (let k = 0; k < 6; k++) { g.beginPath(); g.moveTo(k * W / 6, 0); g.lineTo(k * W / 6, h); g.stroke(); } g.fillStyle = '#c4452d'; g.fillRect(0, h * .44, W, h * .12); })); w.ball = new T.Mesh(new T.SphereGeometry(.175, 28, 20), std({ map: ballT, roughness: .65 })); w.ball.castShadow = true; sc.add(w.ball);
+    w.bells = [0, 1].map(() => prop(k => make.bell(k, 0, 0, 0))); w.sand = prop(k => make.bag(k, 0, 0, 0)); w.worn = prop(k => make.bag(k, 0, 0, 0, true)); w.seats = [0, ...S.RIV(4)].map(c => { const g = prop(k => gear(k, 'seat', 0, 0, 0), w.bay[4]); g.visible = true; g.userData.c = c; return g; });
+    w.rgear = []; w.gearOf = k => w.rgear[k] ||= { bells: [0, 1].map(() => prop(q => make.bell(q, 0, 0, 0))), worn: prop(q => make.bag(q, 0, 0, 0, true)), ball: (() => { const m = new T.Mesh(w.ball.geometry, w.ball.material); m.castShadow = true; m.visible = false; sc.add(m); return m; })(), cords: [cord(.008, 0x111317), cord(.008, 0x111317)], grips: [cord(.017, C0.red), cord(.017, C0.red)], bar: cord(.016, 0x1a1c20) }; w.bells.forEach(b => { b.visible = true; }); w.sand.visible = true;      // rgear: what each rival holds
+    const seams = (g, W, h, c, n) => { g.strokeStyle = c; g.lineWidth = n; for (let k = 0; k < 8; k++) { g.beginPath(); g.moveTo(k * W / 8, 0); g.lineTo(k * W / 8, h); g.stroke(); } for (const y of [.37, .63]) { g.beginPath(); g.moveTo(0, h * y); g.lineTo(W, h * y); g.stroke(); } };
+    const ballT = tex(canvas(512, 256, (g, W, h) => { g.fillStyle = '#26282e'; g.fillRect(0, 0, W, h); g.fillStyle = '#c4452d'; g.fillRect(0, h * .37, W, h * .26); seams(g, W, h, '#0d0e11', 3); })), ballN = tex(bump(canvas(512, 256, (g, W, h) => { g.fillStyle = '#a0a0a0'; g.fillRect(0, 0, W, h); speck(g, W, h, 5000, 120, 200, 1.6, .35); seams(g, W, h, '#606060', 9); seams(g, W, h, '#101010', 4); }), 1.6), 1, 1, false); w.ball = new T.Mesh(new T.SphereGeometry(.175, 32, 22), std({ map: ballT, normalMap: ballN, roughness: .6 })); w.ball.castShadow = true; sc.add(w.ball);
     const cord = (rr, c) => { const m = new T.Mesh(new T.CylinderGeometry(rr, rr, 1, 6), std({ color: c, roughness: .7 })); m.castShadow = true; m.visible = false; sc.add(m); return m; }; w.cords = [cord(.008, 0x111317), cord(.008, 0x111317)]; w.bar = cord(.016, 0x1a1c20); w.grips = [cord(.017, C0.red), cord(.017, C0.red)];
     { const n = 26, g = new T.BufferGeometry(), ix = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 5 * 3), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(n * 5 * 3), 3)); for (let i = 0; i < n - 1; i++) for (let j = 0; j < 5; j++) { const a = i * 5 + j, b = i * 5 + (j + 1) % 5; ix.push(a, b, a + 5, b, b + 5, a + 5); } g.setIndex(ix); w.rope = new T.Mesh(g, std({ color: 0xd9c8a0, roughness: .95 })); w.rope.frustumCulled = false; w.rope.castShadow = true; w.rope.visible = false; w.rope.userData.n = n; sc.add(w.rope);
       const cp = []; for (let i = 0; i <= 150; i++) { const a = i * .42, rr = .16 + .17 * Math.abs(Math.sin(i * .11)) + .03 * Math.sin(i); cp.push(V(Math.cos(a) * rr * 1.25 + .06 * Math.sin(i * .3), .02 + i * .0011 + .012 * Math.abs(Math.sin(i * 1.7)), Math.sin(a) * rr)); } w.pile = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(cp), 300, .016, 5), w.rope.material); w.pile.castShadow = w.pile.receiveShadow = true; w.pile.visible = false; w.pileN = w.pile.geometry.index.count; sc.add(w.pile); }
@@ -367,18 +382,50 @@
   const osc = t => .5 - .5 * Math.cos(t), Sin = f => Math.sin(PI * clamp(f, 0, 1)), tmp = V(), tmp2 = V();
   const hand = (h, s, o, dy) => h.B['hand_' + s].localToWorld((o || V()).set(0, dy === undefined ? -.09 : dy, .015));
   function link(m, a, b) { const l = a.distanceTo(b); m.visible = true; m.position.copy(a).add(b).multiplyScalar(.5); m.scale.set(1, l, 1); m.quaternion.setFromUnitVectors(tmp2.set(0, 1, 0), tmp.copy(b).sub(a).divideScalar(l || 1)); }
-  const grip = (h, at) => { for (const [s, k] of [['l', 1], ['r', -1]]) { const p = V(k * .33, 0, 0).applyQuaternion(h.root.quaternion); People.reach(h, s, p.add(at), .1); } };      // both hands on the sled posts
-  function work(h, i, o, E) {                              // o: how far through the movement this athlete is
-    const st = STATIONS[i], t = o.t, tired = o.tired || 0;
-    if (st.id === 'ski') pose(h, Pose.ski(Math.min(1, o.p)), E);
-    else if (st.id === 'row') pose(h, Pose.row(Math.min(1, o.p)), E);
-    else if (st.id === 'push') pose(h, Pose.push(o.f), E);
-    else if (st.id === 'pull') pose(h, Pose.pull(Math.min(1, o.p), o.step), E);
-    else if (st.id === 'burpee') pose(h, o.jump >= 0 ? Pose.jump(o.jump) : o.p > 0 ? Pose.burpee(o.p) : Pose.stand(t), E);
-    else if (st.id === 'carry') pose(h, o.down ? Object.assign(Pose.tired(t), { lean: .8 }) : Pose.carry(o.f, (o.b || 0) * -.22, o.go, o.v), E);
-    else if (st.id === 'lunge') pose(h, Pose.lunge(o.p, o.left), E);
-    else pose(h, o.fly >= 0 ? (o.fly < .26 ? Pose.throwUp : mix(Pose.throwUp, Pose.catchBall, clamp((o.fly - .26) / .4, 0, 1))) : Pose.squat(o.p), E);
+  // One athlete at a station. o: what the movement needs (see motion.js). Returns the pose, which also says where a held ball is.
+  function work(h, i, o, E) {
+    const id = STATIONS[i].id, k = o.tired || 0; let P;
+    if (id === 'ski' || id === 'row') P = Pose[id](h, Math.min(1, o.p), k);
+    else if (id === 'push') { P = Pose.push(h, o.f, o.go, o.heavy, k); P.hands = {}; for (const [S, sx] of [['L', 1], ['R', -1]]) P.hands[S] = { x: sx * .33 + (o.dx || 0), y: .97, z: .6, b: .1 }; }
+    else if (id === 'pull') P = Pose.pull(h, o.p, o.f, o.go, o.odd, k);
+    else if (id === 'burpee') P = o.leap >= 0 ? Pose.leap(h, o.leap, LEAP, k) : o.land < 1 ? Pose.land(h, o.land, k) : Pose.burpee(h, o.p, k);
+    else if (id === 'carry') P = o.down ? Object.assign(Pose.tired(o.t), { lean: .8 }) : Pose.carry(h, o.f, o.b || 0, o.go, k);
+    else if (id === 'lunge') P = Pose.lunge(h, o.b, o.left, o.back, o.front, o.next, o.tall, k);
+    else P = Pose.wall(h, o.p, o.fly, k);
+    pose(h, P, E); return P;
   }
+  const LEAP = .5, HIT = .58, RAIL = .337;                              // seconds from letting go to landing; how far through a throw the ball meets the wall
+  // What the last frames looked like, kept on the athlete: distances that turn into steps, and where each foot of a lunge was put down. All along the path of the work, so it never shows in the race itself.
+  function follow(h, s, q, st, a, dt, o) {
+    const key = [s.i, s.work, s.act, s.swaps, s.epoch].join(), c = h.job && h.job.key === key ? h.job : (h.job = { key, cyc: q.cyc, f: 0, go: 0, at: null, hp: q.cyc, m: q.done * st.lane, m0: q.done * st.lane, m1: q.done * st.lane, tall: 1, b: 1, side: 'L', put: null }), u = People.size(h);
+    const roll = (now, len) => { const d = c.at === null ? 0 : now - c.at; c.at = now; if (Math.abs(d) < 1.5) c.f += d / (len * u); c.go += (clamp(Math.abs(d) / dt / .35, 0, 1) - c.go) * Math.min(1, dt * 9); o.f = c.f; o.go = c.go; };
+    if (st.id === 'push') roll(q.sz * (q.len % 2 ? 1 : -1), People.PUSH);
+    else if (st.id === 'pull') { roll(-q.box, People.PULL); const want = q.cyc + (q.drive ? Math.min(.999, q.m) : 0); c.hp = Math.abs(want - c.hp) > 1.5 ? want : c.hp + clamp((want - c.hp) * Math.min(1, dt * 14), -dt * 3.5, dt * 3.5); o.odd = Math.floor(c.hp) % 2; o.p = c.hp - Math.floor(c.hp); }
+    else if (st.id === 'carry') { roll(q.done * st.lane, People.CARRY); if (!o.going) o.go = c.go * .5; }
+    else if (st.id === 'burpee') {
+      if (q.cyc !== c.cyc) { c.cyc = q.cyc; c.m0 = c.m; c.m1 = Math.min(st.total, q.done + q.pend) * st.lane; c.jump = 1; }
+      const f = q.since / LEAP; o.leap = c.jump && !q.drive && f < 1 ? f : -1; o.land = o.leap < 0 && !q.drive && q.since < LEAP + .4 && q.cyc ? (q.since - LEAP) / .4 : 1; if (q.drive) c.jump = 0; o.land = clamp(o.land, 0, 1); o.p = q.drive ? q.m : 0; c.m = o.leap >= 0 ? c.m0 + (c.m1 - c.m0) * clamp((f - People.OFF) / (1 - People.OFF), 0, 1) : c.m1; o.m = c.m;
+    } else if (st.id === 'lunge') {
+      const S = k => k === 'L' ? 'R' : 'L'; if (!c.put) c.put = { L: c.m + .1 * u, R: c.m + .1 * u };
+      if (q.cyc !== c.cyc) { const first = c.cyc === 0 && q.cyc === 1, to = Math.min(st.total, q.done + q.pend) * st.lane, D = to - c.m1; c.put[c.side] = c.b < 1 && !first ? c.next : c.put[c.side]; c.cyc = q.cyc; c.side = q.side || S(c.side); c.tall = first ? 1 : 0; c.sure = to; c.m0 = c.m; const planted = c.put[S(c.side)], half = clamp(.5 * (to - planted) + .25 * D, .36 * u, .5 * u); c.m1 = planted + (c.tall ? .36 * u : half); c.next = c.m1 + (c.tall ? .36 * u : half); }
+      const on = c.next !== undefined, b = on ? Math.min(1, q.beat / .9) : 0; c.b = on ? 0 : 1; c.m = on ? c.m0 + (c.m1 - c.m0) * People.hipsAt(b) : c.m; o.m = c.m; o.left = c.side === 'L'; o.b = b; o.tall = c.tall; o.back = c.put[c.side] - c.m; o.front = c.put[S(c.side)] - c.m; o.next = on ? c.next - c.m : o.back;
+    }
+  }
+  // Cords and handles of the two machines, from the machine in lane c to the hands.
+  function lines(w, h, G, i, c) {
+    const C = w.floor, Q = w.bay[i].quaternion, a = V(), b = V(), from = (x, y, z) => { const p = C.out(i, c + x, z); return V(p.x, y, p.z); }; h.root.updateMatrixWorld(true);
+    if (i === 0) for (const [k, n] of [['l', 0], ['r', 1]]) { hand(h, k, a); link(G.cords[n], from(n ? .1 : -.1, 2.17, 1.62), a); G.grips[n].visible = true; G.grips[n].position.copy(a); G.grips[n].scale.set(1, .14, 1); G.grips[n].quaternion.setFromEuler(new T.Euler(0, 0, PI / 2)).premultiply(Q); }
+    else { hand(h, 'l', a); hand(h, 'r', b); a.add(b).multiplyScalar(.5); G.bar.visible = true; G.bar.position.copy(a); G.bar.scale.set(1, .5, 1); G.bar.quaternion.setFromUnitVectors(V(0, 1, 0), V(1, 0, 0)).premultiply(Q); link(G.cords[0], from(0, .6, 1.5), a); }
+  }
+  const bits = G => [...G.bells, G.worn, G.ball, ...G.cords, ...G.grips, G.bar];
+  const inHand = (h, i, g, ry) => { hand(h, i ? 'r' : 'l', g.position, -.06); g.position.y -= .15; g.rotation.set(0, ry, 0); g.visible = true; };      // a kettlebell hangs straight down from the grip
+  const onBack = (h, g, ry) => { h.B.neck_01.getWorldPosition(g.position); g.position.add(tmp.set(0, 0, -.13).applyAxisAngle(tmp2.set(0, 1, 0), ry)); g.rotation.set(0, ry, 0); g.visible = true; };
+  // Where a thrown ball is. fly: 0 let go, HIT at the wall, then back to the hands. hy: how high it meets the wall. Returns [x, y, z] in the station, or null while it is in the hands.
+  function flight(h, fly, x, hy) {
+    const O = People.OUT, N = People.IN, B = k => { const b = Pose.wall(h, 0, k, 0).ball; return [b[0], 1.7 - b[1]]; }; if (!(fly > O && fly < N)) return null;
+    const A = B(O), Z = B(N), k = fly < HIT ? (fly - O) / (HIT - O) : (fly - HIT) / (N - HIT); return fly < HIT ? [x, A[0] + (hy - A[0]) * (1 - (1 - k) * (1 - k)), A[1] + (.48 - A[1]) * k] : [x, hy + (Z[0] - hy) * k * k, .48 + (Z[1] - .48) * k];
+  }
+  const between = (h, m, C, i, x) => { const a = hand(h, 'l', V(), -.08).add(hand(h, 'r', V(), -.08)).multiplyScalar(.5), p = C.into(i, a.x, a.z), q = C.out(i, x === undefined ? p.x : x, p.z - .05); m.position.set(q.x, a.y + .06, q.z); m.visible = true; };
   const LAMBDA = (h, k, v, dt, r) => (h[k] = h[k] === undefined ? v : h[k] + (v - h[k]) * Math.min(1, dt * r));
 
   function draw(w, s, dt, ui) {
@@ -390,6 +437,7 @@
 
     // rivals: they walk the same floor, from the IN arch to their lane and out again
     const taken = {}, KX = S.zoneK(s), gateIn = i => { const g = i === 7 && C.arch.wall || C.arch.in; return { x: g.x + g.nx * .4, z: g.z + g.nz * .4 }; };
+    for (const G of w.rgear) if (G) for (const m of bits(G)) m.visible = false;
     s.ai.forEach((a, k) => {
       const h = w.rivals[k], p = S.aiAt(a, s.t), R = h.root; R.visible = true; const run = (q, v) => { R.position.set(q.x, 0, q.z); R.rotation.y = PI - q.h; pose(h, s.t > 0 ? Pose.run((t + k * .37) * S.cadence(v) + k * .31, v, .15 + (p.k >> 1) * .05) : Pose.stand(t + k), 1); lod(h); };
       if (p.k === 16) { const sx = k % 2 ? 1 : -1, q = C.out(8, sx * (1.75 + (k >> 1) % 2 * .85), -1.9 - (k % 5) * 1.05); R.visible = p.into < 700; R.position.set(q.x, 0, q.z); R.rotation.y = PI - C.B[8].r + sx * -.7; if (R.visible) pose(h, k % 2 ? Pose.tired(t + k) : Pose.cheer(t + k), 1); lod(h); return; }
@@ -398,18 +446,22 @@
       const c = S.RIV(i)[a.slot], front = st.lane || i === 1 || i === 2 ? 10 : i === 7 ? 2.4 : 3.4, roadIn = C.road('m' + i, gateIn(i)), start = C.out(i, 0, front), roadOut = C.road(i === 7 ? 'f' : 'o' + i, i === 7 ? C.out(7, 4, 1.2) : start), tin = Math.min(.24 * a.seg[p.k], roadIn.l / 7 * KX), tout = Math.min(.24 * a.seg[p.k], roadOut.l / 7 * KX), f1 = p.into / tin, f2 = 1 - p.left / tout;
       if (f1 < 1) { const q = roadIn.pos(f1 * roadIn.l); run(q, 6.8); return; } if (f2 > 0) { run(roadOut.pos(f2 * roadOut.l), 6.8); return; }
       const slot = i + ':' + a.slot; if (taken[slot]) { R.visible = false; return; } taken[slot] = 1;                // four lanes beside yours; anyone else works further along
-      const f0 = clamp((p.into - tin) / Math.max(1, a.seg[p.k] - tin - tout), 0, .9999), tt = t + k * .37, o = { t: tt, p: osc(tt * 5), f: tt * 1.9 }; let z = 9.4, back = 0;
-      if (st.id === 'ski' || st.id === 'row') z = 2.6; else if (st.id === 'wall') { z = 1.7; const u = (tt % 1.9) / 1.9; if (u < .5) o.fly = u * 2; else o.p = Sin((u - .5) * 2); }
-      else if (st.lane) { const m = st.total * st.lane * f0, n = Math.floor(m / LANE.len), f = m - n * LANE.len; back = n % 2; z = back ? LANE.top - LANE.len + f : LANE.top - f; if (st.id === 'burpee') { const f = (tt % 1.7) / 1.7; if (f < .7) { o.p = f / .7 * 1.02; o.jump = -1; } else o.jump = (f - .7) / .3; } else if (st.id === 'lunge') { const f = (tt % .95) / .95; o.p = Sin(f); o.left = Math.floor(tt / .95) % 2 === 0; } else o.go = 1; }
-      else { const len = Math.floor(f0 * 4), f = f0 * 4 - len, bk = len % 2, A = st.id === 'push' ? SLED : ROPE, sz = bk ? A.far + (A.near - A.far) * f : A.near + (A.far - A.near) * f; w.rsleds[st.id][a.slot].position.z = sz; if (st.id === 'push') { z = bk ? sz - 1.05 : sz + 1.05; back = bk; } else { z = bk ? 10.3 : -5.1; back = !bk; } }
-      const q = C.out(i, c, z); R.position.set(q.x, 0, q.z); R.rotation.y = back ? -C.B[i].r : face(i); work(h, i, o, Math.min(1, dt * 16)); if (st.id === 'push' && near(q.x, q.z) < 14) grip(h, world(1, c, .97, w.rsleds.push[a.slot].position.z + (back ? -.45 : .45))); lod(h);
+      const f0 = clamp((p.into - tin) / Math.max(1, a.seg[p.k] - tin - tout), 0, .9999), tt = t + k * .37, pace = .9 + (k * 29 % 11) * .02, sway = tt * 4.6 * pace, o = { t: tt, p: osc(sway - .45 * Math.sin(sway)), f: 0, go: 1, heavy: .4, tired: .2 + .5 * (i / 7), fly: -1, leap: -1, land: 1 }, u = People.size(h); let z = 9.4, back = 0;
+      if (st.id === 'ski' || st.id === 'row') z = 2.6; else if (st.id === 'wall') { z = 1.7; const c = (tt * pace % 1.75) / 1.75; if (c < .56) o.fly = c / .56; else o.p = (c - .56) / .44; }
+      else if (st.lane) { const m = st.total * st.lane * f0, n = Math.floor(m / LANE.len), f = m - n * LANE.len; back = n % 2; z = back ? LANE.top - LANE.len + f : LANE.top - f; const D = st.id === 'burpee' ? 1.25 : People.STEP * u, r = m / D, r0 = Math.floor(r), c = r - r0; let to = m; if (st.id === 'burpee') { if (c < .55) o.p = c / .55; else if (c < .82) o.leap = (c - .55) / .27; else o.land = (c - .82) / .18; to = (r0 + (o.leap >= 0 ? clamp((o.leap - People.OFF) / (1 - People.OFF), 0, 1) : c < .55 ? 0 : 1)) * D; } else if (st.id === 'lunge') { const go = People.hipsAt(c); to = (r0 + go) * D; o.b = c; o.left = r0 % 2 === 0; o.back = -(.5 + go) * D; o.front = (.5 - go) * D; o.next = (1.5 - go) * D; } else o.f = m / (People.CARRY * u); const w1 = S.laneAt(Math.min(st.total * st.lane - .01, to)); z = w1.z; }
+      else { const len = Math.floor(f0 * 4), f = f0 * 4 - len, bk = len % 2, A = st.id === 'push' ? SLED : ROPE, sz = bk ? A.far + (A.near - A.far) * f : A.near + (A.far - A.near) * f; w.rsleds[st.id][a.slot].position.z = sz; if (st.id === 'push') { z = bk ? sz - 1.05 : sz + 1.05; back = bk; o.f = Math.abs(sz) / (People.PUSH * u) * (bk === (sz > 0 ? 1 : 0) ? 1 : -1); } else { z = bk ? 10.3 : -5.1; back = !bk; o.go = 0; const c = tt * pace * 1.15; o.odd = Math.floor(c) % 2; o.p = Math.min(1, (c % 1) * 1.35); } }
+      const q = C.out(i, c, z); R.position.set(q.x, 0, q.z); R.rotation.y = back ? -C.B[i].r : face(i); work(h, i, o, Math.min(1, dt * 16)); lod(h);
+      if (R.visible && near(q.x, q.z) < 30 && !(st.id === 'push' || st.id === 'pull' || st.id === 'burpee')) {
+        const G = w.gearOf(k); R.updateMatrixWorld(true); if (i === 0 || i === 4) lines(w, h, G, i, c); else if (st.id === 'carry') G.bells.forEach((g, n) => inHand(h, n, g, R.rotation.y)); else if (st.id === 'lunge') onBack(h, G.worn, R.rotation.y);
+        else { const b = flight(h, o.fly, c, 2.85); if (b) { const e = C.out(7, b[0], b[2]); G.ball.position.set(e.x, b[1], e.z); G.ball.visible = true; } else between(h, G.ball, C, 7); }
+      }
     });
     s.amb.forEach((a, k) => { const h = w.amb[k], q = trackPos(a.s, a.d); h.root.visible = true; h.root.position.set(q.x, 0, q.z); h.root.rotation.y = Math.atan2(q.dx, q.dz); pose(h, Pose.run(t * S.cadence(a.v) + k * .21, a.v, .15 + (k * 37 % 10) * .05), 1); lod(h); });
 
     // your team
     const at = s.phase === 'station', q = s.q, wk = S.worker(s); for (const c of [...w.cords, ...w.grips, w.bar]) c.visible = false; w.rope.visible = w.pile.visible = w.coil.visible = w.edges[0].visible = w.edges[1].visible = false; let ballOn = false;
     s.team.forEach((a, n) => {
-      const h = w.team[n], R = h.root, tired = ui.menu ? 0 : Math.min(1, S.fatigue(a) * 1.6); R.visible = true; R.rotation.z = 0; { const v = S.wrap(a.h - (h.ph === undefined ? a.h : h.ph)) / dt; h.ph = a.h; h.tw = (h.tw || 0) + (clamp(v, -4, 4) - (h.tw || 0)) * Math.min(1, dt * 8); } h.u.uFlush.value = tired * .9; h.u.uSweat.value = ui.menu ? .1 : clamp(.12 + s.t / 2600 + tired * .4, 0, 1);
+      const h = w.team[n], R = h.root, tired = ui.menu ? 0 : Math.min(1, S.fatigue(a) * 1.6); R.visible = true; R.rotation.z = 0; { const v = S.wrap(a.h - (h.ph === undefined ? a.h : h.ph)) / dt; h.ph = a.h; h.tw = (h.tw || 0) + (clamp(v, -4, 4) - (h.tw || 0)) * Math.min(1, dt * 8); } h.br = (h.br || n) + dt * (1.6 + 3.2 * tired); h.air = (.012 + .022 * tired) * Math.sin(h.br); h.u.uFlush.value = tired * .9; h.u.uSweat.value = ui.menu ? .1 : clamp(.12 + s.t / 2600 + tired * .4, 0, 1);
       let x = a.x, z = a.z, ry = PI - a.h, E = Math.min(1, dt * 16), moving = a.speed > .25; const back = a.where === 'track' ? a.speed < -.25 : moving && a.ctl === 'me' && (a.vx || 0) * Math.sin(a.view) - (a.vz || 0) * Math.cos(a.view) < -.3, spin = !moving && Math.abs(a.tw || 0) > .4;
       if (s.format === 'relay' && s.act !== n && !(over(s) && a.fin)) {                    // waiting for the hand-over, or done
         const leg = S.legsOf(s, n).find(l => l > s.i || (l === s.i && s.act !== n && s.phase !== 'station')); const tagging = s.tagT > 0 && s.legs[s.i - 1] === n;
@@ -421,15 +473,16 @@
       const busy = at && a === wk && s.swapT <= .25, hold = q.on && !q.turn;
       if (over(s) || a.fin) { if (over(s)) { const p = C.into(8, x, z), k = Math.min(1, (w.finT = (w.finT || 0) + dt * .5)), lx = s.format === 'doubles' ? (n === s.me ? -.45 : .5) : 0, end = -3.9; const go = p.z + (end - p.z) * k, q = C.out(8, p.x + (lx - p.x) * k, go); x = q.x; z = q.z; ry = PI - C.B[8].r + .12; if (go > end + .35) pose(h, Pose.run(t * S.cadence(3), 3, tired), E); else pose(h, s.place <= 3 && !s.dq && !s.ooc && n === s.me ? Pose.flag(t) : t % 6 < 3.6 ? Pose.cheer(t + n) : Pose.tired(t), .12); } else pose(h, Pose.tired(t), .2); }
       else if (busy) {
-        const st = STATIONS[s.i], o = { t, tired, p: q.drive ? Math.min(1.08, q.m) : q.rec > 0 ? q.rec / q.recMax : 0, f: a.stride }; let free = false;
-        if (st.type === 'alt' || st.type === 'rope') { free = !hold; if (!free) { if (st.type === 'alt') { LAMBDA(h, 'pf', q.cyc * .5, dt, 11); o.f = h.pf + .2; } else o.step = Math.abs(a.stride % 1) * (q.drive ? .5 : 0); } }
-        if (st.id === 'burpee') { o.jump = !q.drive && q.rec > 0 && q.cyc > 0 && q.since < .5 ? q.since / .5 : -1; o.p = q.drive ? q.m : 0; E = Math.min(1, dt * 18); }
-        if (st.id === 'lunge') { o.p = Sin(Math.min(1, q.beat / 1.05)); o.left = q.side !== 'R'; }
-        if (st.id === 'carry') { o.go = q.flow > .5 && !q.down; o.v = q.flow * st.lane; o.b = q.b; o.down = q.down; }
-        if (st.id === 'wall') { ballOn = true; const T0 = q.recMax; o.fly = !q.drive && q.last && q.bt < T0 && q.drop <= 0 ? q.bt / T0 : -1; o.p = q.drive ? Math.min(1, q.m / .8) : 0; }
+        const st = STATIONS[s.i], o = { t, tired, p: q.drive ? Math.min(1, q.m) : q.rec > 0 && q.recMax ? q.rec / q.recMax : 0, f: 0, go: 1, fly: -1, leap: -1, land: 1, dx: 0 }; let free = false;
+        if (st.type === 'alt' || st.type === 'rope') free = !hold;
+        if (st.id === 'push') { o.heavy = clamp((S.loads(s, a).push - 60) / 160, 0, 1); o.dx = q.b * .2 * (q.len % 2 ? 1 : -1); }
+        if (st.id === 'carry') { o.going = q.flow > .5 && !q.down; o.b = q.b; o.down = q.down; }
+        if (st.id === 'wall') { ballOn = true; o.fly = !q.drive && q.last && q.bt < q.recMax && q.drop <= 0 ? q.bt / q.recMax : -1; o.p = q.drive ? Math.min(1, q.m / .8) : 0; }
+        if (!free) follow(h, s, q, st, a, dt, o); else h.job = null;
+        if (o.m !== undefined && q.stop <= 0) { const p = C.into(s.i, x, z), g = C.out(s.i, p.x, S.laneAt(Math.min(st.total * st.lane - .01, o.m)).z); x = g.x; z = g.z; }
         if (free) { if (moving) pose(h, Pose.run(a.stride, S.ground(s, a), tired), E); else pose(h, Pose.stand(t), E); }
         else if (q.stop > 0) pose(h, q.stopWhy === 'clear' ? Object.assign(Pose.tired(t), { lean: 1.05 }) : Object.assign(Pose.tired(t), { lean: .5 }), .3);
-        else if (st.id === 'wall' && q.drop > .05) pose(h, Pose.tired(t), .2); else work(h, s.i, o, E);
+        else if (st.id === 'wall' && q.drop > .05) pose(h, Pose.tired(t), .2); else { const P = work(h, s.i, o, E); h.ball = P.ball; h.fly = o.fly; }
       } else if (a.cup > 0) pose(h, Object.assign(Pose.stand(t), { sR: .62 + .1 * Math.sin(t * 5), eR: 2.35, inn: .42, look: -.3 * Math.min(1, a.cup * 3) }), .2);
       else if (back) pose(h, Pose.run(1e4 - a.stride, 1.5, tired), Math.min(1, dt * 12));
       else if (moving) { pose(h, Pose.run(a.stride, S.ground(s, a), tired), Math.min(1, dt * 14)); R.rotation.z = clamp((h.tw || 0) * S.ground(s, a) * .02, -.17, .17); }      // lean into the turn
@@ -447,30 +500,31 @@
     const place = (o, i, x, y, z) => { const p = C.out(i, x, z); o.position.set(p.x, y, p.z); o.rotation.set(0, -C.B[i].r, 0); };
     if (at) {
       const h = w.team[s.team.indexOf(wk)], st = STATIONS[s.i], I = s.i, me = C.into(I, wk.x, wk.z), Q = w.bay[I].quaternion, a = V(), b = V(), live = s.swapT <= .25; h.root.updateMatrixWorld(true);
-      if (st.id === 'ski' && live) { [['l', 1, 0], ['r', -1, 1]].forEach(([k, , i]) => { hand(h, k, a); link(w.cords[i], b.copy(world(I, i ? .1 : -.1, 2.3, 1.62)), a); w.grips[i].visible = true; w.grips[i].position.copy(a); w.grips[i].scale.set(1, .14, 1); w.grips[i].quaternion.setFromEuler(new T.Euler(0, 0, PI / 2)).premultiply(Q); }); }
-      if (st.id === 'row' && live) { hand(h, 'l', a); hand(h, 'r', b); const m = a.clone().add(b).multiplyScalar(.5); w.bar.visible = true; w.bar.position.copy(m); w.bar.scale.set(1, .5, 1); w.bar.quaternion.setFromUnitVectors(V(0, 1, 0), V(1, 0, 0)).premultiply(Q); link(w.cords[0], world(I, 0, .62, 1.3), m); }
-      if (st.id === 'push' || st.id === 'pull') { const g = w.sleds[st.id]; g.position.set(q.b * .3, 0, q.sz); g.rotation.y = q.b * .06; if (st.id === 'push' && q.on && !q.turn && live && !(q.stop > 0)) grip(h, world(I, q.b * .3, .97, q.sz + (q.len % 2 ? -.45 : .45))); }
+      if ((st.id === 'ski' || st.id === 'row') && live) lines(w, h, w, I, 0);
+      if (st.id === 'push' || st.id === 'pull') { const g = w.sleds[st.id]; g.position.set(q.b * .3, 0, q.sz); g.rotation.y = q.b * .06; }
       if (st.id === 'pull') {
         const box = S.boxOf(q), n = w.rope.userData.n, P = w.rope.geometry.attributes.position, N = w.rope.geometry.attributes.normal, pts = [], from = world(I, 0, .3, q.sz + (q.len % 2 ? .62 : -.62));
-        const held = q.on && !q.turn; if (!held) { hand(h, 'l', a); a.y = Math.min(a.y, 1.1); } else { hand(h, 'l', a); hand(h, 'r', b); a.add(b).multiplyScalar(.5); const l0 = C.into(I, a.x, a.z), c = C.out(I, me.x * .5, l0.z); a.x = c.x; a.z = c.z; const l = V(0, .02, .11 * -box.dir).applyQuaternion(Q); if (!(q.stop > 0)) { People.reach(h, 'l', b.copy(a).add(l)); People.reach(h, 'r', b.copy(a).sub(l)); } a.addScaledVector(l, -1.9); }
+        const held = q.on && !q.turn; if (!held) { hand(h, 'l', a); a.y = Math.min(a.y, 1.1); } else h.root.localToWorld(a.set(0, 1.01 * People.size(h), .1 * People.size(h)));
         const end = a.clone(), span = from.distanceTo(end), sag = held ? .06 + (q.drive ? 0 : .12) : .5, uv = w.rope.geometry.attributes.uv; for (let i = 0; i < n; i++) { const f = i / (n - 1), p = from.clone().lerp(end, f); p.y = Math.max(.03, p.y - Math.sin(PI * f) * sag * Math.min(1, span / 5)); pts.push(p); }
         for (let i = 0; i < n; i++) { const d = pts[Math.min(n - 1, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize(), u = V(-d.z, 0, d.x).normalize(), v = u.clone().cross(d); for (let j = 0; j < 5; j++) { const f = j / 5 * 2 * PI, c = Math.cos(f), k = Math.sin(f), m = i * 5 + j; N.setXYZ(m, u.x * c + v.x * k, u.y * c + v.y * k, u.z * c + v.z * k); P.setXYZ(m, pts[i].x + N.getX(m) * .019, pts[i].y + N.getY(m) * .019, pts[i].z + N.getZ(m) * .019); uv.setXY(m, j / 5, i / (n - 1) * span / .3 + j * .12); } } uv.needsUpdate = P.needsUpdate = N.needsUpdate = true; w.rope.visible = true;
         w.edges.forEach((m, k) => { const near = clamp(((k ? q.box - (ROPE.box - .62) : .62 - q.box)) / .45, 0, 1); m.visible = held && near > 0; if (m.visible) { place(m, I, 0, .036, box.line + box.dir * (k ? ROPE.box : 0)); m.rotation.set(-PI / 2, -C.B[I].r, 0); m.material.opacity = near * (calm ? .8 : .6 + .3 * Math.sin(t * 12)); } });
         if (held && q.coil > .02) { w.coil.visible = true; w.coil.geometry.setDrawRange(0, Math.floor(w.pileN * clamp(.25 + q.coil * .75, 0, 1) / 30) * 30); place(w.coil, I, 1.02, .02, box.line + box.dir * 1.05); }
         if (q.on && q.pile > .02) { w.pile.visible = true; w.pile.geometry.setDrawRange(0, Math.floor(w.pileN * clamp(q.pile, 0, 1) / 30) * 30); place(w.pile, I, .12, .02, me.z - box.dir * .05); }
       }
-      if (st.id === 'carry') w.bells.forEach((g, i) => { if (q.down) place(g, I, me.x + (i ? .3 : -.3), .11, me.z); else { hand(h, i ? 'r' : 'l', a, -.06); g.position.copy(a); g.position.y -= .15; g.rotation.set(0, PI - wk.h, 0); } });
-      if (st.id === 'lunge') { h.B.neck_01.getWorldPosition(a); const c = V(0, -.03, -.15).applyAxisAngle(V(0, 1, 0), PI - wk.h); w.sand.position.copy(a).add(c); w.sand.rotation.y = PI - wk.h; }
+      if (st.id === 'carry') w.bells.forEach((g, i) => { if (q.down) place(g, I, me.x + (i ? .3 : -.3), .11, me.z); else inHand(h, i, g, PI - wk.h); });
+      w.worn.visible = st.id === 'lunge' && live; w.sand.visible = !w.worn.visible; if (w.worn.visible) onBack(h, w.worn, PI - wk.h);
       if (ballOn) {
-        const T0 = q.recMax, f = q.bt / T0, y0 = 1.9, tx = me.x, target = S.TARGET[wk.sex], hy = clamp(target + (q.bok ? q.bh * .18 : q.bh < 0 ? -.55 : .5), 1.6, 3.9), ball = (x, y, z) => w.ball.position.copy(world(I, x, y, z));
+        const tx = me.x, target = S.TARGET[wk.sex], hy = clamp(target + (q.bok ? q.bh * .18 : q.bh < 0 ? -.55 : .5), 1.6, 3.9), ball = (x, y, z) => w.ball.position.copy(world(I, x, y, z));
         if (q.drop > .05) { const u = q.drop > .5 ? 0 : 1 - q.drop / .5; ball(tx + .1, .175 + u, .95 + u * .25); }
-        else if (!q.drive && q.last && f < 1) { const up = .36, k = f < up ? f / up : (f - up) / (1 - up); if (f < up) ball(tx, y0 + (hy - y0) * (1 - (1 - k) * (1 - k)), 1.38 - .9 * k); else ball(tx, hy + (1.55 - hy) * k * k, .48 + .87 * k); w.ball.rotation.x += dt * 5; }
-        else { h.B.head.getWorldPosition(a); const y = a.y - .1, z = C.into(I, a.x, a.z).z - .37; ball(tx, y, z); People.reach(h, 'l', world(I, tx - .15, y - .06, z + .03), -1); People.reach(h, 'r', world(I, tx + .15, y - .06, z + .03), -1); }
+        else { const f3 = flight(h, h.fly === undefined ? -1 : h.fly, tx, hy); if (f3) { ball(...f3); w.ball.rotation.x += dt * 5; } else between(h, w.ball, C, I, tx); }
       }
     }
-    if (!at || s.i !== 5) w.bells.forEach((b, i) => place(b, 5, -1 + (i ? .3 : -.3) + (s.i > 5 ? 2 : 0), .11, 9.5)); if (!at || s.i !== 6) place(w.sand, 6, -1 + (s.i > 6 ? 2 : 0), .13, 9.7); if (!at || s.i !== 7) place(w.ball, 7, s.team[s.me].sex === 'f' ? -.95 : .95, .175, 1.05);
+    if (!at || s.i !== 5) w.bells.forEach((b, i) => place(b, 5, -1 + (i ? .3 : -.3) + (s.i > 5 ? 2 : 0), .11, 9.5)); if (!at) { w.worn.visible = false; w.sand.visible = true; } if (!w.worn.visible) place(w.sand, 6, -1 + (s.i > 6 ? 2 : 0), .1, 9.7); if (!at || s.i !== 7) place(w.ball, 7, s.team[s.me].sex === 'f' ? -.95 : .95, .175, 1.05);
     if (!at) { if (s.i < 1) w.sleds.push.position.set(0, 0, SLED.near); if (s.i < 2) w.sleds.pull.position.set(0, 0, ROPE.near); }
-    for (const k in w.wallM) w.wallM[k].material.emissive?.setHex(at && s.i === 7 && wk.sex === k && q.bok && q.last && q.bt > q.recMax * .34 && q.bt < q.recMax * .34 + .2 ? 0xffffff : 0);
+    for (const k in w.wallM) w.wallM[k].material.emissive?.setHex(at && s.i === 7 && wk.sex === k && q.bok && q.last && q.bt > q.recMax * HIT && q.bt < q.recMax * HIT + .2 ? 0xffffff : 0);
+
+    // the sliding seat of each rower goes where the athlete on it sits
+    if (near(C.B[4].x, C.B[4].z) < 40) for (const g of w.seats) { let z = 1.95; for (const h of [...w.team, ...w.rivals]) if (h.kind === 'row' && h.root.visible) { const p = C.into(4, h.root.position.x, h.root.position.z); if (Math.abs(p.x - g.userData.c) < .5 && Math.abs(p.z - 2.6) < 1) { const b = h.B.pelvis.getWorldPosition(tmp), e = C.into(4, b.x, b.z); z = e.z + .02; } } g.position.set(g.userData.c, RAIL - (z - 2.19) * .03, z); }
 
     // judge follows the work and raises the flag on a fault
     const J = w.judge; J.root.visible = at || w.flagT > 0; if (J.root.visible && at) { const me = C.into(s.i, wk.x, wk.z), back = Math.cos(wk.view - C.B[s.i].r) < 0, sledge = s.i === 1 || s.i === 2, jp = sledge ? C.out(s.i, -1.5, me.z + (s.q.len % 2 ? -.6 : .6) * (s.q.on ? 1 : 0)) : C.out(s.i, me.x + (back ? 1.6 : -1.6), me.z + (s.i === 7 ? 1.3 : back ? 1.5 : -1.5)), jx = jp.x, jz = jp.z, P = J.root.position; if (Math.hypot(P.x - jx, P.z - jz) > 7) P.set(jx, 0, jz); const mv = Math.hypot(jx - P.x, jz - P.z); P.x += (jx - P.x) * dt * 2.4; P.z += (jz - P.z) * dt * 2.4; J.root.rotation.y = Math.atan2(wk.x - P.x, wk.z - P.z); w.flagT -= dt; const up = w.flagT > 0; w.jflag.visible = up; J.f = (J.f || 0) + dt * 1.1; pose(J, up ? Object.assign(Pose.stand(t), { sR: 2.95, eR: .1, out: .2 }) : mv > .7 ? Pose.run(J.f, .12, 0) : Object.assign(Pose.stand(t), { sL: .75, eL: 1.7, inn: .5 }), .22); }
@@ -482,10 +536,10 @@
     if (!calm) w.people.userData.u.uT.value = t; const br = w.burst; if (br) { const m = new T.Matrix4(), e = new T.Euler(); br.ps.forEach((p, i) => { p.y -= p.v * dt; if (p.y < .05) p.y = calm ? .05 : 9; e.set(p.r + t * 3, p.r, t * 2); m.makeRotationFromEuler(e).setPosition(p.x + Math.sin(t + p.r) * .3, p.y, p.z); br.m.setMatrixAt(i, m); }); br.m.instanceMatrix.needsUpdate = true; }
 
     camera(w, s, focus, dt, ui, t, calm);
-    if (!w.own && !ui.menu && !over(s)) { const c = w.cam.position, vx = fx - c.x, vz = fz - c.z, vl = Math.hypot(vx, vz) || 1; for (const h of [...w.rivals, ...w.amb, w.judge]) { const ax = h.root.position.x - c.x, az = h.root.position.z - c.z, u = (ax * vx + az * vz) / vl; if (u > -1 && u < vl - .8 && Math.abs(ax * vz - az * vx) / vl < .75) h.root.visible = false; } }      // nobody stands between the camera and you
+    if (!w.own && !ui.menu && !over(s)) { const c = w.cam.position, vx = fx - c.x, vz = fz - c.z, vl = Math.hypot(vx, vz) || 1; [...w.rivals, ...w.amb, w.judge].forEach((h, n) => { const ax = h.root.position.x - c.x, az = h.root.position.z - c.z, u = (ax * vx + az * vz) / vl; if (u > -1 && u < vl - .8 && Math.abs(ax * vz - az * vx) / vl < .75) { h.root.visible = false; if (n < w.rivals.length && w.rgear[n]) for (const m of bits(w.rgear[n])) m.visible = false; } }); }      // nobody stands between the camera and you
     if (w.own && w.judge.root.visible && near(w.judge.root.position.x, w.judge.root.position.z) < 1.25) w.judge.root.visible = false;
     w.sun.position.set(fx + 3.2, 15, fz + 4.4); w.sun.target.position.set(fx, 0, fz);
-    const W = w.W, HH = w.H, wide = W > 900, tall = w.cam.aspect < .9; const rope = tall && !ui.menu && s.phase === 'station' && s.i === 2 && s.q.on && S.worker(s) === s.team[s.me]; w.low = (w.low || 0) + ((rope ? 1 : 0) - (w.low || 0)) * Math.min(1, dt * 4); w.cam.setViewOffset(W, HH, ui.menu && wide ? -W * .19 : 0, ui.menu ? 0 : HH * (over(s) ? 0 : tall ? .11 + .1 * w.low : .08), W, HH);      // the rope needs more room for the thumb, so the picture moves up and the white box stays in sight
+    const W = w.W, HH = w.H, wide = W > 900, tall = w.cam.aspect < .9; const rope = tall && !ui.menu && s.phase === 'station' && s.i === 2 && s.q.on && S.worker(s) === s.team[s.me]; const feet = tall && !ui.menu && !ui.fpv && s.phase === 'station' && [0, 3, 7].includes(s.i) ? .9 : 0; w.low = (w.low || 0) + ((rope ? 1 : feet) - (w.low || 0)) * Math.min(1, dt * 4); w.cam.setViewOffset(W, HH, ui.menu && wide ? -W * .19 : 0, ui.menu ? 0 : HH * (over(s) ? 0 : tall ? .11 + .1 * w.low : .08), W, HH);      // the rope needs more room for the thumb, and at the ski machine, burpees and wall balls the panel would cover the feet, so the picture moves up and the white box stays in sight
     w.r.render(w.sc, w.cam);
   }
 

@@ -4,7 +4,12 @@ Newest first. The first number goes up when old saved races no longer open, the 
 
 ## Next
 
-Nothing yet.
+- **Motion:** every station is animated from the feet and hands up. Feet stay where they are planted, hands stay on the handle, and legs, trunk and arms work in the right order. Burpees jump a real arc, lunges touch the knee down, the rower's seat slides.
+- **Running:** the athlete now covers the floor at a believable speed and step rate instead of a sprint. Runs are mostly one lap in exchange, and a full race takes about 17 minutes instead of 15, a fast one about 11 instead of 9. Finish times on the race clock stay about the same.
+- **Graphics:** new sleds, kettlebells, sandbags, ski machines and rowers, modelled in Blender, and smoother race kit. Rivals now hold their equipment too.
+- **Tests:** `tests/motion.js` measures sliding feet, limbs in the floor and snapping arms.
+- **Layout:** on a phone the picture sits higher at the ski machine, burpees and wall balls, so the controls no longer cover the feet.
+- Races saved before this version cannot be continued.
 
 ## 1.0.0 (28 December 2026)
 

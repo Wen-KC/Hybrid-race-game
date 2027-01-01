@@ -103,7 +103,7 @@
     });
     const amb = [], K = opt.K || 8, world = v => v * 2.6;
     for (let i = 0; i < 12; i++) { const fast = i % 4 === 3; amb.push({ s: (i + rnd() * .4) * hall.L / 12, d: fast ? -1.9 + rnd() * .4 : -.3 + rnd() * 2.6, v: world(fast ? 4.3 + rnd() * .4 : 2.7 + rnd() * .8), sex: i % 3 ? 'm' : 'f' }); }
-    const s = { v: 6, venue: hall.id, event: opt.event || 'city', rdiv: opt.rdiv || division, format: fmt, division, K, team, me, legs, act: legs[0] || 0, work: 0, i: 0, phase: 'run', q: fresh(0), t: 0, clock: 0, pen: 0, faults: 0, warns: 0, noReps: 0, swapT: 0, swapQ: 0, swaps: 0, tagT: 0, epoch: 0, live: !!opt.live,
+    const s = { v: 7, venue: hall.id, event: opt.event || 'city', rdiv: opt.rdiv || division, format: fmt, division, K, team, me, legs, act: legs[0] || 0, work: 0, i: 0, phase: 'run', q: fresh(0), t: 0, clock: 0, pen: 0, faults: 0, warns: 0, noReps: 0, swapT: 0, swapQ: 0, swaps: 0, tagT: 0, epoch: 0, live: !!opt.live,
       seg: 'run', segT: 0, runT: 0, runs: [], sts: [], zoneT: 0, dq: '', ooc: false, ub: fmt === 'solo', ubWhy: '', ubAt: 0, unbroken: false, hits: { f: 0, m: 0 }, place: ai.length + 1, ai, amb, done: false, ev: [], enter: null, dr: null };
     s.tp = tempo(s);
     if (opt.drill) { s.dr = Object.assign({ k: -1, wait: 0, t: 0, m: 0, all: 0, good: 0, out: [], cones: [], c: 0, par: 0, track: 0 }, opt.drill); nextBlock(s); s.dr.wait = 0; }
@@ -129,7 +129,7 @@
   const divOf = s => FORMATS[s.format].divs[s.division];
   const active = s => s.format === 'relay' ? [s.act] : s.team.map((_, i) => i);
   const worker = s => s.team[s.format === 'relay' ? s.act : s.work];
-  const tp = (s, k) => s.tp ? s.tp[k] : 1, runK = (s, i) => tp(s, 'run') * Math.min(s.K > 8 ? 16 : 9, ((s.K > 8 ? 3.2 : 2.8) + Math.max(0, runLen(i) - 450) * .001) * RUN_M / runLen(i));       // race seconds per real second on the track: long runs are sped up less, so nobody sprints like a cartoon
+  const tp = (s, k) => s.tp ? s.tp[k] : 1, runK = (s, i) => tp(s, 'run') * (s.K > 8 ? 1.9 : 1.35) * RUN_M / runLen(i);       // race seconds per real second on the track. 1.35: a 3 to 4.5 m/s race pace is drawn at 4 to 6 m/s, still a run and not a sprint
   const zoneK = s => tp(s, 'zone') * 6.5 * clamp(360 / (C.v.m || 360), .4, 1.25);                             // halls with long walks run a slower clock there, so no city costs more time than another
   const scaleK = s => { if (s.phase === 'station') return STATIONS[s.i].k * s.K / 8 * (s.i === 7 ? tp(s, 'wall') : 1); const n = active(s).find(n => s.team[n].where === 'track'); return n === undefined ? zoneK(s) : runK(s, s.team[n].run); };
   // Minutes a race takes to play in a hall, for the menu.
@@ -185,7 +185,7 @@
   const turnTo = (a, h, k) => { let d = ((h - a.h + PI) % TAU + TAU) % TAU - PI; a.h += d * Math.min(1, k); };
 
   // Strides per second at a given speed over the ground, from an easy walk to a flat-out sprint.
-  const cadence = v => Math.min(2.4, v < 2 ? .62 + .3 * v : 1.15 + .02 * v + .0085 * v * v);
+  const cadence = v => Math.min(2.4, v < 2 ? .62 + .31 * v : 1.2 + .02 * v + .0085 * v * v);
   const ZONE_V = 2.45;                                        // the transition zone is run like the track: the same athlete, the same stride, the same speed over the floor
   const rate = (s, a) => runLen(Math.min(7, a.run)) / RUN_M * scaleK(s), gear = s => s.phase === 'station' ? 1.62 : ZONE_V, ground = (s, a) => a.speed * (a.where === 'track' ? rate(s, a) : gear(s));      // metres of hall per second
   // A player turns the athlete (inp.t: -1 left, 1 right) and the camera comes round behind. Computer athletes have no t: they step sideways (inp.x) instead.

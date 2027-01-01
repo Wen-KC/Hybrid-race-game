@@ -14,7 +14,7 @@ If the game should ever ask an AI model something, for example for coaching tips
 
 1. Everything the player reads is in simple words, and the game is a hybrid athlete or hybrid race game. No race organiser's or equipment maker's names or logos.
 2. Whatever another player sends is untrusted. Check it in `live.js` and put it on the page with `textContent`.
-3. Races and progress are saved in the browser under `hybrid-race.*`. A saved race carries `v: 6`. If you change the shape of the race state so that old ones no longer fit, raise that number everywhere it appears, or old races will break.
+3. Races and progress are saved in the browser under `hybrid-race.*`. A saved race carries `v: 7`. If you change the shape of the race state so that old ones no longer fit, raise that number everywhere it appears, or old races will break.
 4. `sim.js` moves in steps of 1/60 second and uses its own random numbers, so the same seed gives the same race. Do not use `Math.random` or the clock in it.
 5. New controls must work with fingers and with keys. `html.touch` and `html.keys` in the styles say which one is in use.
 6. Folding, turning or resizing can happen at any moment. `look()` in `main.js` deals with it; do not read the screen size once and keep it.

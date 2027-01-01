@@ -26,7 +26,9 @@ site/index.html ── opens ──> site/play/index.html (the game)
 | `course.js`, `venues.js` | The laps and station positions, and the 14 floors for 110 cities |
 | `rank.js`, `train.js` | Ranking and events, and the 12 week plan |
 | `ai.js` | The computer athlete. Plain code, not an AI model |
-| `world.js`, `people.js`, `bodies.js` | The hall and camera, how athletes move, and the body shapes (data, do not edit by hand) |
+| `world.js` | The hall, the equipment and the camera |
+| `people.js`, `motion.js` | The skeleton and how it runs, and how it works at each station. Feet and hands are placed first, the joints follow |
+| `bodies.js`, `gear.js` | The shapes of the athletes and of the equipment. Data, do not edit by hand: both come from `tools/blender/` |
 | `plan.js`, `guide.js` | The flat map, and the instructions for each station |
 | `live.js` | Matching, the relay station board, and keeping a live race in step |
 | `host.js` | The door between the game and the site it runs on, with defaults that do nothing |

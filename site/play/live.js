@@ -7,7 +7,7 @@ window.Live = (() => {
   const ready = () => tried ||= (async () => { try { room = await Host.room() || null; } catch { room = null; } return !!room; })();
   const mine = p => p.mine, list = r => r ? r.peers() : [];
   const me = r => list(r).find(mine);
-  const profile = q => q && typeof q === 'object' && q.v === 6 && Rank.has(q.e) && S.FORMATS[q.f] && S.FORMATS[q.f].divs[q.d] ? { f: q.f, d: q.d, K: num(q.K), e: q.e, c: Venues.has(q.c) ? q.c : '', sex: q.sex === 'f' ? 'f' : 'm', b: S.BUILDS[q.b] ? q.b : 'hybrid', n: clip(q.n, 14) || 'Racer', l: S.levels(q.l), t: num(q.t) } : null;      // relay picks travel later, in the team room
+  const profile = q => q && typeof q === 'object' && q.v === 7 && Rank.has(q.e) && S.FORMATS[q.f] && S.FORMATS[q.f].divs[q.d] ? { f: q.f, d: q.d, K: num(q.K), e: q.e, c: Venues.has(q.c) ? q.c : '', sex: q.sex === 'f' ? 'f' : 'm', b: S.BUILDS[q.b] ? q.b : 'hybrid', n: clip(q.n, 14) || 'Racer', l: S.levels(q.l), t: num(q.t) } : null;      // relay picks travel later, in the team room
   const queue = () => list(room).map(p => ({ peer: p.peer, me: mine(p), q: profile(p.presence?.q) })).filter(x => x.q && x.q.f === seek.q.f && x.q.d === seek.q.d && x.q.K === seek.q.K && x.q.e === seek.q.e).sort((a, b) => a.q.t - b.q.t || (a.peer < b.peer ? -1 : 1));
 
   function fill() {                                        // oldest first, one place per sex the division asks for
@@ -31,10 +31,10 @@ window.Live = (() => {
     if (!seek) { team.leave(); team = null; return; }
     clearInterval(seek.iv); un.forEach(f => f()); un = []; seek = null; hello = Date.now(); gone = {}; setTimeout(() => room?.presence({ q: null, go: null }), 4000);
     const cfg = Object.assign(Rank.setup(q.e, Venues.has(g.c) ? g.c : 'birmingham', q.f, q.d, S.FORMATS), { format: q.f, K: q.K, seed: 1 + (num(g.seed) | 0) % 1e6, live: true, team: seats.map((x, i) => ({ name: i === seat ? 'You' : x.name, sex: x.sex, build: x.build, lv: x.lv, ctl: i === seat ? 'me' : 'net' })) });
-    if (q.f === 'relay') { draft = { on, go, cfg, ok: 0, end: hello + PICK, c: (q.p || []).slice(0, 2).map(i => [i, q.t]) }; un.push(team.onPeers(board)); draft.iv = setInterval(board, 250); team.presence({ v: 6, seat, c: draft.c, ok: 0 }); board(); }
+    if (q.f === 'relay') { draft = { on, go, cfg, ok: 0, end: hello + PICK, c: (q.p || []).slice(0, 2).map(i => [i, q.t]) }; un.push(team.onPeers(board)); draft.iv = setInterval(board, 250); team.presence({ v: 7, seat, c: draft.c, ok: 0 }); board(); }
     else begin(cfg, go);
   }
-  function begin(cfg, go) { hello = Date.now(); un.push(team.onPeers(() => heard())); team.presence({ v: 6, seat, r: null, a: null, c: null, ok: null, rdy: 1 }); go(cfg); }
+  function begin(cfg, go) { hello = Date.now(); un.push(team.onPeers(() => heard())); team.presence({ v: 7, seat, r: null, a: null, c: null, ok: null, rdy: 1 }); go(cfg); }
 
   // ---------- relay: the team shares one board of eight stations before the start ----------
   const asks = c => Array.isArray(c) ? c.slice(0, 2).filter(x => Array.isArray(x)).map(x => [num(x[0]), num(x[1])]) : [];
@@ -52,7 +52,7 @@ window.Live = (() => {
   }
   function agree() { if (!draft) return; draft.ok = 1; team.presence({ ok: 1 }); board(); }
 
-  function find(q, on, go) { stop(); q = Object.assign({ v: 6, t: Date.now() }, q, { n: clip(q.n, 14) || 'Racer' }); seek = { q, on, go, now: false, done: false }; room.presence({ q, go: null }); un.push(room.onPeers(look)); seek.iv = setInterval(look, 500); }
+  function find(q, on, go) { stop(); q = Object.assign({ v: 7, t: Date.now() }, q, { n: clip(q.n, 14) || 'Racer' }); seek = { q, on, go, now: false, done: false }; room.presence({ q, go: null }); un.push(room.onPeers(look)); seek.iv = setInterval(look, 500); }
   function stop() { if (seek) { clearInterval(seek.iv); seek = null; room?.presence({ q: null, go: null }); } if (draft) { clearInterval(draft.iv); draft = null; } un.forEach(f => f()); un = []; if (team) { team.leave(); team = null; } race = null; }
 
   // ---------- during the race ----------
